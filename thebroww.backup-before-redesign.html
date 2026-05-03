@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE BROWW | VIRTUAL TERMINAL</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono&family=Bebas+Neue&family=Outfit:wght@100;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --acid: #d1ff00;
+            --dark: #070707;
+        }
+
+        body {
+            background-color: var(--dark);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .mono { font-family: 'Space Mono', monospace; }
+        .bebas { font-family: 'Bebas Neue', sans-serif; }
+
+        /* The Hero Engine */
+        .hero-pin-container {
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 100;
+        }
+
+        .hero-image-wrapper {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            will-change: transform, opacity;
+        }
+
+        .hero-image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(30%) contrast(120%);
+        }
+
+        /* HUD & Overlays */
+        .noise {
+            position: fixed;
+            inset: 0;
+            background: url('https://grainy-gradients.vercel.app/noise.svg');
+            opacity: 0.06;
+            z-index: 200;
+            pointer-events: none;
+        }
+
+        .hud {
+            position: fixed;
+            z-index: 150;
+            font-size: 10px;
+            color: var(--acid);
+            text-transform: uppercase;
+            pointer-events: none;
+        }
+
+        /* Content Sections */
+        .main-content {
+            position: relative;
+            z-index: 10;
+            background: var(--dark);
+            margin-top: 0;
+        }
+
+        .track-row {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .track-row:hover {
+            background: var(--acid);
+            color: black;
+            padding-left: 2rem;
+        }
+
+        .decode-btn {
+            border: 1px solid currentColor;
+            padding: 4px 12px;
+            font-size: 10px;
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+
+        .decode-btn:hover {
+            background: white;
+            color: black;
+            border-color: white;
+        }
+
+        /* Custom Cursor */
+        .cursor {
+            position: fixed;
+            width: 12px; height: 12px;
+            background: var(--acid);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            mix-blend-mode: difference;
+        }
+
+        .waveform {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 20px;
+        }
+
+        .bar {
+            width: 2px;
+            background: var(--acid);
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { height: 2px; }
+            to { height: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cursor"></div>
+    <div class="noise"></div>
+
+    <!-- HUD Elements -->
+    <div class="hud top-10 left-10 mono">STATUS: OSCILLATING</div>
+    <div class="hud top-10 right-10 mono">VELOCITY: <span id="speed-val">0</span></div>
+    <div class="hud bottom-10 left-10 flex items-center gap-4">
+        <div class="waveform">
+            <div class="bar" style="animation-delay: 0.1s"></div>
+            <div class="bar" style="animation-delay: 0.4s"></div>
+            <div class="bar" style="animation-delay: 0.2s"></div>
+            <div class="bar" style="animation-delay: 0.6s"></div>
+        </div>
+        <span class="mono">LIVE_SIGNAL</span>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full p-10 flex justify-center z-[1000] mix-blend-difference">
+        <div class="flex gap-16 mono text-[10px] tracking-[0.4em] font-bold">
+            <a href="#music" class="hover:text-[--acid]">SOUND</a>
+            <a href="#visuals" class="hover:text-[--acid]">VISION</a>
+            <a href="#contact" class="hover:text-[--acid]">TERMINAL</a>
+        </div>
+    </nav>
+
+    <!-- Phase 1 & 2: The Hero Scroll Transition -->
+    <div class="hero-pin-container">
+        <div class="hero-image-wrapper" id="hero-img">
+            <!-- REPLACE THIS WITH YOUR PHOTO -->
+            <img src="463298339_1232827654686694_6025354773041655307_n.jpg" alt="The Broww">
+            
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-6" id="hero-title">
+                <h1 class="bebas text-[22vw] leading-none tracking-tighter italic mix-blend-overlay">THE BROWW</h1>
+                <p class="mono text-[10px] tracking-[2em] text-[--acid] mt-4 uppercase">Frequency_Unbound</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 3: The Content -->
+    <main class="main-content">
+        
+        <!-- Music Section -->
+        <section id="music" class="py-40 px-6 md:px-20">
+            <div class="flex flex-col md:flex-row justify-between items-baseline mb-32 border-b border-white/10 pb-10">
+                <h2 class="bebas text-9xl tracking-tighter italic">AUDIO_FEED</h2>
+                <p class="mono text-xs opacity-40">Mes Audios</p>
+            </div>
+
+            <div class="max-w-6xl mx-auto">
+                <!-- Tracks -->
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.youtube.com/search?term=AYIA%20NAPA">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">01</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">AYIA NAPA</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=BOOM%20BAP">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">02</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">BOOM BAP</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=C%27EST%20BEYROUTH">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">03</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">C'EST BEYROUTH</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=LA%20MOULA">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">04</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">LA MOULA</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=MYTHO">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">05</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">MYTHO</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=CALIENTE">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">06</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">CALIENTE</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=GANG%20GANG">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">07</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">GANG GANG</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4" data-url="https://music.apple.com/search?term=ETOILE%20MONTANTE">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">08</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">ETOILE MONTANTE</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+
+                <div class="track-row py-10 flex flex-wrap justify-between items-center px-4 border-none" data-url="https://music.apple.com/search?term=BON%20QU%27A%20CA">
+                    <div class="flex items-center gap-8">
+                        <span class="mono text-xs opacity-20">09</span>
+                        <h3 class="bebas text-6xl md:text-8xl tracking-tight">BON QU'A CA</h3>
+                    </div>
+                    <a href="#" class="decode-btn mono">DECODE_TRACK</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visuals Section -->
+        <section id="visuals" class="py-40 bg-[--acid] text-black">
+            <div class="px-10 mb-20">
+                <h2 class="bebas text-[18vw] leading-none uppercase tracking-tighter">Visions</h2>
+            </div>
+            
+            <div class="flex flex-col gap-1 px-1">
+                <div class="h-[60vh] md:h-[90vh] bg-black relative group overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=2070" class="w-full h-full object-cover opacity-60 grayscale group-hover:grayscale-0 transition-all duration-700">
+                    <div class="absolute inset-0 flex items-center justify-center p-10">
+                        <h4 class="bebas text-white text-8xl md:text-[10vw]">LIVE_SESSIONS</h4>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer id="contact" class="py-40 px-10 border-t border-white/5">
+            <div class="flex flex-col items-center gap-10">
+                <h5 class="bebas text-[15vw] opacity-10">SIGNAL_OFF</h5>
+                <div class="flex gap-20 text-xl font-bold mono">
+                    <a href="#" class="hover:text-[--acid]">INSTAGRAM</a>
+                    <a href="#" class="hover:text-[--acid]">SPOTIFY</a>
+                    <a href="#" class="hover:text-[--acid]">YOUTUBE</a>
+                </div>
+                <p class="mono text-[10px] opacity-40 mt-20">© 2026 THE BROWW. ALL FREQUENCIES RESERVED.</p>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // Initialize Smooth Scroll
+        const lenis = new Lenis();
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        // GSAP ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Custom Cursor
+        const cursor = document.querySelector('.cursor');
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1 });
+        });
+
+        // Cinematic Hero Sequence
+        const heroTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: ".hero-pin-container",
+                start: "top top",
+                end: "+=150%", // Pinned duration
+                scrub: 1,
+                pin: true,
+                onUpdate: (self) => {
+                    // Dynamic velocity display
+                    document.getElementById('speed-val').innerText = Math.floor(self.getVelocity() / 100);
+                }
+            }
+        });
+
+        heroTl
+        // Phase 2: Shrink and tilt
+        .to("#hero-img", {
+            scale: 0.5,
+            rotationX: 20,
+            rotationY: -10,
+            borderRadius: "40px",
+            boxShadow: "0 50px 100px rgba(0,0,0,0.5)",
+            ease: "none"
+        })
+        .to("#hero-title", {
+            opacity: 0,
+            scale: 0.8,
+            y: -50,
+            ease: "none"
+        }, 0)
+        // Phase 3: Fly away and disappear
+        .to("#hero-img", {
+            y: "-150%",
+            opacity: 0,
+            scale: 0.3,
+            ease: "power2.in"
+        });
+
+        // Tracklist Interactions
+        document.querySelectorAll('.track-row').forEach(row => {
+            row.addEventListener('mouseenter', () => {
+                gsap.to(cursor, { scale: 6, backgroundColor: "rgba(209, 255, 0, 0.3)" });
+            });
+            row.addEventListener('mouseleave', () => {
+                gsap.to(cursor, { scale: 1, backgroundColor: "#d1ff00" });
+            });
+            row.addEventListener('click', () => {
+                const url = row.getAttribute('data-url');
+                window.open(url, '_blank');
+            });
+        });
+
+        // Pre-load Animation
+        window.onload = () => {
+            gsap.from("#hero-img", {
+                scale: 1.2,
+                opacity: 0,
+                duration: 2.5,
+                ease: "expo.out"
+            });
+            gsap.from("#hero-title h1", {
+                letterSpacing: "1em",
+                opacity: 0,
+                duration: 2,
+                delay: 0.5,
+                ease: "power4.out"
+            });
+        };
+    </script>
+</body>
+</html>
